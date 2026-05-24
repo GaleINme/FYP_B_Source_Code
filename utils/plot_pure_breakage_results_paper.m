@@ -169,7 +169,7 @@ end
 
 function paper = paper_style()
 paper.fontName = 'Arial';
-paper.fontSize = 6;
+paper.fontSize = 7;
 paper.axesLineWidth = 0.7;
 paper.lineMain = 1.5;
 paper.lineModel = 1.2;
@@ -326,12 +326,12 @@ xmax = max(abs(x));
 if xmax < 1e-2
     xPlot = 1e6 * x;
     xLabel = 'Particle size, x (\mum)';
-elseif strcmpi(caseName, 'powerlaw')
+elseif strcmpi(caseName, {'powerlaw','powerlaw2'})
     xPlot = x;
     xLabel = 'Particle size, x (mm)';
 else
     xPlot = x;
-    xLabel = 'Particle size, x';
+    xLabel = 'Particle size, x (mm)';
 end
 xMin = max(xPlot(2), eps);
 end
@@ -357,7 +357,7 @@ end
 
 function apply_ieee_size(fig, baseName)
 paper = paper_style();
-if startsWith(baseName, '02_') || startsWith(baseName, '03_')
+if startsWith(baseName, '03_')
     widthIn = paper.pageWidthIn;
     heightIn = paper.pageHeightIn;
 else
