@@ -76,61 +76,79 @@ if hasPost
     u_post = S.N_post ./ Delta;
 end
 
-[xPlot, xLabel, xMin] = scaled_x_axis(x);
+[xPlot, xLabel, xMin] = scaled_x_axis(x, caseName);
 snapIdx = unique(round(linspace(1, numel(tspan), 6)));
 
 fig = new_paper_figure('01 Kernel Comparison', paper);
 plot(xPlot, Gamma_true, '-', 'Color', paper.colors.true, 'LineWidth', paper.lineMain); hold on;
-plot(xPlot, Gamma_stls, '--', 'Color', paper.colors.stls, 'LineWidth', paper.lineModel);
-xline(xPlot(validRows(1)), ':', 'Color', paper.colors.domain, 'LineWidth', paper.lineThin);
-xline(xPlot(validRows(end)), ':', 'Color', paper.colors.domain, 'LineWidth', paper.lineThin);
+plot(xPlot, Gamma_stls, ':', 'Color', paper.colors.stls, 'LineWidth', paper.lineModel);
+labels = {'Fixed-pivot kernel', 'STLS kernel'};
+if hasPost
+    plot(xPlot, Gamma_post, '--', 'Color', paper.colors.post, 'LineWidth', paper.lineModel);
+    labels{end+1} = 'Post-processed kernel';
+end
 format_paper_axes(gca, paper);
 xlabel(xLabel);
-ylabel('Breakage rate, \Gamma(x)');
-legend({'True kernel', 'STLS kernel', 'Identification domain'}, 'Location', 'best');
+ylabel('Breakage rate, \Gamma(x) (rate/s)');
+legend(labels, 'Location', 'best');
 save_paper_figure(fig, figDir, pngDir, '01_kernel_comparison', doExport);
 
-fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, ...
-    '02 Number Density Distribution', ...
-    {'Fixed-pivot data', 'STLS re-simulation'}, {'-', '--'}, ...
-    [paper.colors.true; paper.colors.stls], xMin, paper);
+if hasPost
+    fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, u_post, ...
+        '02 Number Density Distribution', xMin, paper);
+else
+    fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, [], ...
+        '02 Number Density Distribution', xMin, paper);
+end
 save_paper_figure(fig, figDir, pngDir, '02_number_density_distribution', doExport);
 
-fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, ...
-    '03 Number Density Distribution Subplots', ...
-    {'Fixed-pivot data', 'STLS re-simulation'}, {'-', '--'}, ...
-    [paper.colors.true; paper.colors.stls], xMin, paper);
+if hasPost
+    fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, u_post, ...
+        '03 Number Density Distribution Subplots', xMin, paper);
+else
+    fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, [], ...
+        '03 Number Density Distribution Subplots', xMin, paper);
+end
 save_paper_figure(fig, figDir, pngDir, '03_number_density_distribution_subplots', doExport);
 
 if isfield(S, 'mass_true') && isfield(S, 'mass_stls')
-    fig = new_paper_figure('04 Mass Conservation', paper);
-    plot(tspan, S.mass_true, '-', 'Color', paper.colors.true, 'LineWidth', paper.lineMain); hold on;
-    plot(tspan, S.mass_stls, '--', 'Color', paper.colors.stls, 'LineWidth', paper.lineModel);
+    fig = new_paper_figure('04 Normalized First Moment Error', paper);
+    m0 = max(abs(S.mass_true(1)), eps);
+    errTrue = abs((S.mass_true - S.mass_true(1)) ./ m0);
+    errStls = abs((S.mass_stls - S.mass_stls(1)) ./ m0);
+    semilogy(tspan, max(errTrue, realmin), '-', ...
+        'Color', paper.colors.true, 'LineWidth', paper.lineMain); hold on;
+    semilogy(tspan, max(errStls, realmin), ':', ...
+        'Color', paper.colors.stls, 'LineWidth', paper.lineModel);
+    labels = {'Data', 'STLS'};
     if isfield(S, 'mass_post')
-        plot(tspan, S.mass_post, '-.', 'Color', paper.colors.post, 'LineWidth', paper.lineModel);
-        legend({'Fixed-pivot data', 'STLS re-simulation', 'Post-processed re-simulation'}, 'Location', 'best');
-    else
-        legend({'Fixed-pivot data', 'STLS re-simulation'}, 'Location', 'best');
+        errPost = abs((S.mass_post - S.mass_post(1)) ./ m0);
+        semilogy(tspan, max(errPost, realmin), '--', ...
+            'Color', paper.colors.post, 'LineWidth', paper.lineModel);
+        labels{end+1} = 'Post';
     end
     format_paper_axes(gca, paper);
-    xlabel('Time, t');
-    ylabel('\Sigma x_i N_i');
-    save_paper_figure(fig, figDir, pngDir, '04_mass_conservation', doExport);
+    xlabel('Time (s)');
+    ylabel('Normalized first moment error');
+    ylim([1e-20, 1e-10]);
+    legend(labels, 'Location', 'best');
+    save_paper_figure(fig, figDir, pngDir, '04_normalized_first_moment_error', doExport);
 end
 
 if isfield(S, 'relErr_traj_stls')
     fig = new_paper_figure('05 Trajectory Error', paper);
-    semilogy(tspan, max(S.relErr_traj_stls, realmin), '-', ...
+    semilogy(tspan, max(S.relErr_traj_stls, 1e-10), ':', ...
         'Color', paper.colors.stls, 'LineWidth', paper.lineMain); hold on;
     labels = {'STLS kernel'};
     if isfield(S, 'relErr_traj_post')
-        semilogy(tspan, max(S.relErr_traj_post, realmin), '-.', ...
+        semilogy(tspan, max(S.relErr_traj_post, 1e-10), '--', ...
             'Color', paper.colors.post, 'LineWidth', paper.lineModel);
         labels{end+1} = 'Post-processed kernel';
     end
     format_paper_axes(gca, paper);
-    xlabel('Time, t');
+    xlabel('Time (s)');
     ylabel('Relative L_2 error');
+    ylim([1e-10, 1]);
     legend(labels, 'Location', 'best');
     save_paper_figure(fig, figDir, pngDir, '05_trajectory_error', doExport);
 end
@@ -142,32 +160,6 @@ else
     fprintf('Coefficient fields pows and Xi not found. Skipped figure 06.\n');
 end
 
-if hasPost
-    fig = new_paper_figure('07 Kernel Postprocess', paper);
-    plot(xPlot, Gamma_true, '-', 'Color', paper.colors.true, 'LineWidth', paper.lineMain); hold on;
-    plot(xPlot, Gamma_stls, '--', 'Color', paper.colors.stls, 'LineWidth', paper.lineModel);
-    plot(xPlot, Gamma_post, '-.', 'Color', paper.colors.post, 'LineWidth', paper.lineModel);
-    format_paper_axes(gca, paper);
-    xlabel(xLabel);
-    ylabel('Breakage rate, \Gamma(x)');
-    legend({'True kernel', 'STLS kernel', 'Post-processed kernel'}, 'Location', 'best');
-    save_paper_figure(fig, figDir, pngDir, '07_kernel_postprocess', doExport);
-
-    fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, u_true, u_post, ...
-        '08 Number Density Distribution Post', ...
-        {'Fixed-pivot data', 'Post-processed re-simulation'}, {'-', '-.'}, ...
-        [paper.colors.true; paper.colors.post], xMin, paper);
-    save_paper_figure(fig, figDir, pngDir, '08_number_density_distribution_post', doExport);
-
-    fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, u_true, u_post, ...
-        '09 Number Density Distribution Subplots Post', ...
-        {'Fixed-pivot data', 'Post-processed re-simulation'}, {'-', '-.'}, ...
-        [paper.colors.true; paper.colors.post], xMin, paper);
-    save_paper_figure(fig, figDir, pngDir, '09_number_density_distribution_subplots_post', doExport);
-else
-    fprintf('Post-processed fields not found. Skipped figures 07 to 09.\n');
-end
-
 fprintf('Paper plots generated from "%s".\n', resultFile);
 if doExport
     fprintf('Saved .fig files to "%s".\n', figDir);
@@ -177,13 +169,20 @@ end
 
 function paper = paper_style()
 paper.fontName = 'Arial';
-paper.fontSize = 10;
-paper.axesLineWidth = 0.9;
-paper.lineMain = 1.8;
-paper.lineModel = 1.5;
-paper.lineThin = 1.1;
-paper.markerSize = 4.5;
-paper.figurePosition = [100, 100, 760, 520];
+paper.fontSize = 6;
+paper.axesLineWidth = 0.7;
+paper.lineMain = 1.5;
+paper.lineModel = 1.2;
+paper.lineThin = 1;
+paper.markerSize = 2.5;
+paper.columnWidthIn = 3.5;
+paper.pageWidthIn = 7.16;
+paper.columnHeightIn = 2.55;
+paper.pageHeightIn = 4.25;
+paper.screenDpi = 96;
+paper.figurePosition = [100, 100, ...
+    paper.columnWidthIn * paper.screenDpi, paper.columnHeightIn * paper.screenDpi];
+paper.exportResolution = 600;
 paper.colors.true = [0.0000, 0.0000, 0.0000];
 paper.colors.stls = [0.0000, 0.4470, 0.7410];
 paper.colors.post = [0.8500, 0.3250, 0.0980];
@@ -200,7 +199,6 @@ end
 
 function fig = new_paper_figure(figName, paper)
 fig = figure('Name', figName, 'Color', 'w', 'Position', paper.figurePosition);
-maximize_figure(fig);
 disable_axes_toolbar(fig);
 end
 
@@ -215,21 +213,37 @@ ax.FontSize = paper.fontSize;
 ax.LineWidth = paper.axesLineWidth;
 ax.XMinorGrid = 'off';
 ax.YMinorGrid = 'off';
-ax.TickDir = 'out';
+ax.XMinorTick = 'on';
+ax.YMinorTick = 'on';
+ax.TickDir = 'in';
 ax.Layer = 'top';
 disable_axes_toolbar(ancestor(ax, 'figure'));
 end
 
-function fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, uRef, uModel, figName, ...
-    legendNames, lineStyles, ~, xMin, paper)
+function fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, uRef, uStls, uPost, figName, ...
+    xMin, paper)
 fig = new_paper_figure(figName, paper);
 ax = axes(fig);
 hold on;
 for q = 1:numel(snapIdx)
     k = snapIdx(q);
     c = paper.colors.snapshots(mod(q - 1, size(paper.colors.snapshots, 1)) + 1, :);
-    plot(xPlot, uRef(:, k), lineStyles{1}, ...
+    plot(xPlot, uRef(:, k), '-', ...
         'Color', c, 'LineWidth', paper.lineMain);
+    plot(xPlot, uStls(:, k), ':', ...
+        'Color', c, 'LineWidth', paper.lineModel);
+    if ~isempty(uPost)
+        plot(xPlot, uPost(:, k), '--', ...
+            'Color', c, 'LineWidth', paper.lineModel);
+    end
+end
+styleHandles = gobjects(2 + ~isempty(uPost), 1);
+styleLabels = {'Data', 'STLS'};
+styleHandles(1) = plot(nan, nan, '-', 'Color', 'k', 'LineWidth', paper.lineMain);
+styleHandles(2) = plot(nan, nan, ':', 'Color', 'k', 'LineWidth', paper.lineModel);
+if ~isempty(uPost)
+    styleHandles(3) = plot(nan, nan, '--', 'Color', 'k', 'LineWidth', paper.lineModel);
+    styleLabels{3} = 'Post';
 end
 timeHandles = gobjects(numel(snapIdx), 1);
 timeLabels = strings(numel(snapIdx), 1);
@@ -242,36 +256,40 @@ format_paper_axes(ax, paper);
 grid(ax, 'off');
 xlabel(xLabel);
 ylabel('Number of Particles');
-legend(timeHandles, cellstr(timeLabels), 'Location', 'best', 'FontSize', paper.fontSize);
+legend([styleHandles; timeHandles], [styleLabels(:); cellstr(timeLabels)], ...
+    'Location', 'best', 'FontSize', paper.fontSize);
 xlim([min(xPlot), xPlot(end)]);
-yTop = max(max(uRef(:, snapIdx)));
+yTop = max(max([uRef(:, snapIdx); uStls(:, snapIdx); optional_matrix(uPost, snapIdx)]));
 ylim([0, yTop * 1.1]);
 end
 
-function fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, uRef, uModel, figName, ...
-    legendNames, lineStyles, modelColors, xMin, paper)
+function fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, uRef, uStls, uPost, figName, ...
+    xMin, paper)
 fig = new_paper_figure(figName, paper);
 tl = tiledlayout(2, 3, 'Padding', 'compact', 'TileSpacing', 'compact');
 panelLetters = 'abcdefghijklmnopqrstuvwxyz';
 xLimits = [min(xPlot), xPlot(end)];
-yTop = max(max([uRef(:, snapIdx); uModel(:, snapIdx)]));
+yTop = max(max([uRef(:, snapIdx); uStls(:, snapIdx); optional_matrix(uPost, snapIdx)]));
 yLimits = [0, yTop * 1.15];
 for q = 1:numel(snapIdx)
     k = snapIdx(q);
     ax = nexttile(tl);
-    plot(xPlot, uRef(:, k), lineStyles{1}, ...
-        'Color', modelColors(1, :), 'LineWidth', paper.lineMain); hold on;
-    markerIdx = unique(round(linspace(1, numel(xPlot), 26)));
-    plot(xPlot(markerIdx), uModel(markerIdx, k), 'o', ...
-        'Color', modelColors(2, :), ...
-        'MarkerFaceColor', modelColors(2, :), ...
-        'MarkerSize', 3.5, ...
-        'LineStyle', 'none');
+    plot(xPlot, uRef(:, k), '-', ...
+        'Color', paper.colors.true, 'LineWidth', paper.lineMain); hold on;
+    plot(xPlot, uStls(:, k), ':', ...
+        'Color', paper.colors.stls, 'LineWidth', paper.lineModel);
+    legendNames = {'Data', 'STLS'};
+    if ~isempty(uPost)
+        plot(xPlot, uPost(:, k), '--', ...
+            'Color', paper.colors.post, 'LineWidth', paper.lineModel);
+        legendNames{end+1} = 'Post';
+    end
     format_paper_axes(ax, paper);
     grid(ax, 'off');
     xlabel(xLabel);
     ylabel('Number of Particles');
-    title(sprintf('(%c) t = %.3g sec', panelLetters(q), tspan(k)), 'FontWeight', 'bold');
+    title(sprintf('(%c) t = %.3g sec', panelLetters(q), tspan(k)), ...
+        'FontWeight', 'bold', 'Color', 'k');
     if q == 1
         legend(legendNames, 'Location', 'best', 'FontSize', max(paper.fontSize - 2, 6));
     end
@@ -279,6 +297,14 @@ for q = 1:numel(snapIdx)
     ylim(yLimits);
 end
 disable_axes_toolbar(fig);
+end
+
+function M = optional_matrix(A, cols)
+if isempty(A)
+    M = [];
+else
+    M = A(:, cols);
+end
 end
 
 function fig = plot_stls_coefficients(pows, Xi, paper)
@@ -295,11 +321,14 @@ ylabel('Coefficient, \Xi_p');
 xlim([min(pows), max(pows)]);
 end
 
-function [xPlot, xLabel, xMin] = scaled_x_axis(x)
+function [xPlot, xLabel, xMin] = scaled_x_axis(x, caseName)
 xmax = max(abs(x));
 if xmax < 1e-2
     xPlot = 1e6 * x;
     xLabel = 'Particle size, x (\mum)';
+elseif strcmpi(caseName, 'powerlaw')
+    xPlot = x;
+    xLabel = 'Particle size, x (mm)';
 else
     xPlot = x;
     xLabel = 'Particle size, x';
@@ -311,16 +340,37 @@ function save_paper_figure(fig, figDir, pngDir, baseName, doExport)
 if ~doExport
     return;
 end
-maximize_figure(fig);
+apply_ieee_size(fig, baseName);
 style_legends(fig);
 disable_axes_toolbar(fig);
+drawnow;
+apply_midpoint_minor_ticks(fig);
 drawnow;
 savefig(fig, fullfile(figDir, [baseName, '.fig']));
 pngFile = fullfile(pngDir, [baseName, '.png']);
 try
-    exportgraphics(fig, pngFile, 'Resolution', 300);
+    print(fig, pngFile, '-dpng', sprintf('-r%d', paper_style().exportResolution));
 catch
-    saveas(fig, pngFile);
+    exportgraphics(fig, pngFile, 'Resolution', paper_style().exportResolution);
+end
+end
+
+function apply_ieee_size(fig, baseName)
+paper = paper_style();
+if startsWith(baseName, '02_') || startsWith(baseName, '03_')
+    widthIn = paper.pageWidthIn;
+    heightIn = paper.pageHeightIn;
+else
+    widthIn = paper.columnWidthIn;
+    heightIn = paper.columnHeightIn;
+end
+try
+    fig.Units = 'inches';
+    fig.Position = [1, 1, widthIn, heightIn];
+    fig.PaperUnits = 'inches';
+    fig.PaperPosition = [0, 0, widthIn, heightIn];
+    fig.PaperSize = [widthIn, heightIn];
+catch
 end
 end
 
@@ -336,15 +386,34 @@ catch
 end
 end
 
-function maximize_figure(fig)
+function apply_midpoint_minor_ticks(fig)
 try
-    fig.WindowState = 'maximized';
-catch
-    try
-        fig.Units = 'normalized';
-        fig.OuterPosition = [0, 0, 1, 1];
-    catch
+    axesList = findall(fig, 'Type', 'axes');
+    for i = 1:numel(axesList)
+        ax = axesList(i);
+        set_midpoint_minor_ticks(ax, 'X');
+        set_midpoint_minor_ticks(ax, 'Y');
     end
+catch
+end
+end
+
+function set_midpoint_minor_ticks(ax, axisName)
+try
+    ticks = ax.([axisName, 'Tick']);
+    ticks = ticks(isfinite(ticks));
+    if numel(ticks) < 2
+        return;
+    end
+    scale = ax.([axisName, 'Scale']);
+    if strcmpi(scale, 'log')
+        minorTicks = sqrt(ticks(1:end-1) .* ticks(2:end));
+    else
+        minorTicks = 0.5 .* (ticks(1:end-1) + ticks(2:end));
+    end
+    ruler = ax.([axisName, 'Axis']);
+    ruler.MinorTickValues = minorTicks;
+catch
 end
 end
 
