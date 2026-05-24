@@ -39,7 +39,7 @@ caseCfg(3).initialNumberDensity = 16000;
 
 caseCfg(4).mode = 'siva2022';
 caseCfg(4).label = 'Case 4: Siva et al. droplet breakage kernel';
-caseCfg(4).tEnd = 10;
+caseCfg(4).tEnd = 5;
 caseCfg(4).xmax = 2500e-6;
 caseCfg(4).initialPositionFactor = 0.75;
 caseCfg(4).initialWidthFactor = 0.08;
@@ -63,6 +63,8 @@ for c = 1:numel(caseCfg)
     cfg.dirs.data = dataDir;
     cfg.dirs.results = resultsDir;
     cfg.dirs.figures = figuresDir;
+    cfg.dirs.plotFig = fullfile(cfg0.dirs.plotFig, thisCase.mode);
+    cfg.dirs.plotPng = fullfile(cfg0.dirs.plotPng, thisCase.mode);
     cfg.files.data = fullfile(dataDir, sprintf('pure_breakage_data_%s.mat', thisCase.mode));
     cfg.files.library = fullfile(dataDir, sprintf('pure_breakage_library_%s.mat', thisCase.mode));
     cfg.files.result = fullfile(resultsDir, sprintf('stls_pbe_breakage_results_%s.mat', thisCase.mode));
@@ -95,9 +97,10 @@ for c = 1:numel(caseCfg)
         Ut, R_bkg, rhs_des_bkg, identity_bkg, lib, lambda_STLS, cfg.files.result);
 
     post = simplify_identified_kernel( ...
-        cfg.files.result, cfg.dirs.figures, cfg.postprocess.export, cfg.postprocess.nFit);
+        cfg.files.result, cfg.dirs.figures, false, cfg.postprocess.nFit);
     postValidation = validate_postprocessed_kernel(lib, post, cfg.files.result);
-    plot_pure_breakage_results(cfg.files.result, cfg.dirs.figures, cfg.plot.export);
+    plot_pure_breakage_results_paper( ...
+        cfg.files.result, cfg0.dirs.plotFig, cfg0.dirs.plotPng, thisCase.mode, cfg.plot.export);
 
     S = load(cfg.files.result, 'relErr_gamma_stls', 'relErr_traj_stls', ...
         'relErr_gamma_post', 'relErr_traj_post', 'nActive', 'relResid_stls', ...
@@ -114,6 +117,8 @@ for c = 1:numel(caseCfg)
     summary(c).libraryFile = cfg.files.library;
     summary(c).resultFile = cfg.files.result;
     summary(c).figureDir = cfg.dirs.figures;
+    summary(c).plotFigDir = cfg.dirs.plotFig;
+    summary(c).plotPngDir = cfg.dirs.plotPng;
     summary(c).xmax = thisCase.xmax;
     summary(c).tEndRequested = thisCase.tEnd;
     summary(c).tEndActual = S.tspan(end);

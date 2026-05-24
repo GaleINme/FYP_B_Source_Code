@@ -11,6 +11,8 @@ addpath(cfg.dirs.data);
 addpath(cfg.dirs.results);
 if ~isfolder(cfg.dirs.results), mkdir(cfg.dirs.results); end
 if ~isfolder(cfg.dirs.figures), mkdir(cfg.dirs.figures); end
+if ~isfolder(cfg.dirs.plotFig), mkdir(cfg.dirs.plotFig); end
+if ~isfolder(cfg.dirs.plotPng), mkdir(cfg.dirs.plotPng); end
 
 if ~isfile(cfg.files.library)
     error('"%s" not found. Run run_lib.m first to build the pure-breakage library.', cfg.files.library);
@@ -33,7 +35,7 @@ fprintf('[Timing] Print identified kernel: %.2f s\n\n', toc(stageTimer));
 if cfg.postprocess.enabled
     stageTimer = tic;
     post = simplify_identified_kernel( ...
-        cfg.files.result, cfg.dirs.figures, cfg.postprocess.export, cfg.postprocess.nFit);
+        cfg.files.result, cfg.dirs.figures, false, cfg.postprocess.nFit);
     fprintf('[Timing] Post-process kernel: %.2f s\n\n', toc(stageTimer));
     if cfg.postprocess.resimulatePBE
         stageTimer = tic;
@@ -43,7 +45,7 @@ if cfg.postprocess.enabled
 end
 if cfg.plot.enabled
     stageTimer = tic;
-    plot_pure_breakage_results(cfg.files.result, cfg.dirs.figures, cfg.plot.export);
+    plot_pure_breakage_results_paper(cfg.files.result, cfg.dirs.plotFig, cfg.dirs.plotPng, [], cfg.plot.export);
     fprintf('[Timing] Plot results: %.2f s\n\n', toc(stageTimer));
 end
 fprintf('[Timing] Total run_SELECT_PURE_BREAKAGE workflow: %.2f s\n', toc(totalTimer));

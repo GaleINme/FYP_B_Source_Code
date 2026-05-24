@@ -16,6 +16,8 @@ cfg.rootDir = rootDir;
 cfg.dirs.data = fullfile(rootDir, 'data files');
 cfg.dirs.results = fullfile(rootDir, 'results');
 cfg.dirs.figures = fullfile(rootDir, 'figures');
+cfg.dirs.plotFig = fullfile(rootDir, 'plot fig');
+cfg.dirs.plotPng = fullfile(rootDir, 'plot png');
 cfg.dirs.utils = fullfile(rootDir, 'utils');
 
 cfg.files.data = fullfile(cfg.dirs.data, 'pure_breakage_data.mat');
@@ -30,7 +32,7 @@ cfg.data.daughterMode = 'uniform';
 
 cfg.data.opts = struct();
 cfg.data.opts.N = 2000;
-cfg.data.opts.Nt = 101;
+cfg.data.opts.Nt = 100;
 cfg.data.opts.tEnd = 5;          % [] uses min(0.02, 2/max(Gamma)); set a number to choose tEnd
 cfg.data.opts.xmax = 2500e-6;
 %cfg.data.opts.xmax = 1;
@@ -58,6 +60,6 @@ cfg.plot.export = true;
 
 cfg.postprocess.enabled = true;
 cfg.postprocess.resimulatePBE = true;
-cfg.postprocess.nFit = 3000;
+cfg.postprocess.nFit = 10000;
 cfg.postprocess.export = true;
 end
