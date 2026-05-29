@@ -1,3 +1,19 @@
-*.png
+# MATLAB generated data/results
 *.mat
-Cases/all_case_summary.csv
+*.fig
+*.png
+*.asv
+
+# Runtime output folders
+data files/
+results/
+figures/
+plot fig/
+plot png/
+Cases/
+
+# Local/editor noise
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

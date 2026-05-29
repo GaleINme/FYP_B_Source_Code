@@ -26,24 +26,28 @@ x = S.x(:);
 xmax = max(x);
 
 keep = abs(Xi) > thr;
+nPrint = nnz(keep);
 
 fprintf('\n============================================================\n');
 fprintf('Identified pure-breakage kernel from: %s\n', resultFile);
 fprintf('============================================================\n');
-fprintf('Threshold used = %.3e\n', thr);
+fprintf('Print threshold = %.3e\n', thr);
 
 if isfield(S, 'lambda')
     fprintf('STLS lambda    = %.3e\n', S.lambda);
 end
 if isfield(S, 'nActive')
-    fprintf('Active terms   = %d\n', S.nActive);
+    fprintf('STLS active terms      = %d\n', S.nActive);
+else
+    fprintf('STLS active terms      = %d\n', nnz(abs(Xi) > 0));
 end
+fprintf('Printed terms          = %d\n', nPrint);
 if isfield(S, 'relErr_gamma_stls')
     fprintf('Kernel rel. L2 error = %.3e\n', S.relErr_gamma_stls);
 end
 
 if ~any(keep)
-    fprintf('\nNo active terms above threshold.\n');
+    fprintf('\nNo printed terms above threshold.\n');
     fprintf('============================================================\n\n');
     return;
 end

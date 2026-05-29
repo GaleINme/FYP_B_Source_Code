@@ -54,7 +54,7 @@ cfg.library.operatorMode = 'analytic';
 cfg.stls.lambda = 0.5;
 
 %% Output, plotting, and post-processing
-cfg.output.kernelPrintThreshold = 1;
+cfg.output.kernelPrintThreshold = 0;
 cfg.plot.enabled = true;
 cfg.plot.export = true;
 

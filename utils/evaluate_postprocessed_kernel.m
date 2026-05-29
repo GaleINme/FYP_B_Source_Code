@@ -12,7 +12,11 @@ switch post.name
         Gamma = p.A .* max(x ./ p.xref, eps) .^ p.p;
 
     case 'thresholded power rise'
-        xmax = max(x);
+        if isfield(post, 'xfit') && ~isempty(post.xfit)
+            xmax = max(post.xfit(:));
+        else
+            xmax = max(x);
+        end
         denom = max(xmax - p.xs, eps);
         z = max((x - p.xs) ./ denom, 0);
         Gamma = p.C + p.A .* z .^ p.p;
@@ -38,7 +42,7 @@ end
 
 Gamma = max(real(Gamma), 0);
 Gamma(~isfinite(Gamma)) = 0;
-if ~isempty(Gamma)
+if ~isempty(Gamma) && x(1) <= 0
     Gamma(1) = 0;
 end
 end

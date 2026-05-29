@@ -1,4 +1,4 @@
-%RUN_ALL_CASES Generate data, results, and figures for all four FYP cases.
+%RUN_ALL_CASES Generate data, results, and figures for all built-in cases.
 
 clear; clc; close all
 

@@ -1,5 +1,5 @@
 function plot_pure_breakage_results_paper(resultFile, plotFigRoot, plotPngRoot, caseName, doExport)
-%PLOT_PURE_BREAKAGE_RESULTS_PAPER Create paper-style pure-breakage plots.
+%PLOT_PURE_BREAKAGE_RESULTS_PAPER Create pure-breakage diagnostic plots.
 %
 % Saves editable MATLAB .fig files under:
 %   plot fig/<caseName>/
@@ -54,11 +54,6 @@ N_num = S.N_num;
 N_stls = S.N_stls;
 Gamma_true = S.Gamma_true(:);
 Gamma_stls = S.Gamma_stls(:);
-validRows = S.validRows(:);
-validRows = validRows(validRows >= 1 & validRows <= numel(x));
-if isempty(validRows)
-    validRows = (1:numel(x)).';
-end
 
 hasPost = isfield(S, 'Gamma_post') && isfield(S, 'N_post');
 hasCoefficients = isfield(S, 'pows') && isfield(S, 'Xi');
@@ -71,43 +66,39 @@ end
 
 u_true = N_num ./ Delta;
 u_stls = N_stls ./ Delta;
+Gamma_post = [];
+u_post = [];
 if hasPost
     Gamma_post = S.Gamma_post(:);
     u_post = S.N_post ./ Delta;
 end
 
-[xPlot, xLabel, xMin] = scaled_x_axis(x, caseName);
-snapIdx = unique(round(linspace(1, numel(tspan), 6)));
+[xPlot, xLabel] = scaled_x_axis(x, caseName);
+overlaySnapIdx = select_time_snapshots(numel(tspan), 4);
+subplotSnapIdx = select_time_snapshots(numel(tspan), 6);
+stlsMarkerIdx = selected_marker_indices(numel(xPlot));
+postMarkerIdx = offset_marker_indices(stlsMarkerIdx, numel(xPlot));
 
 fig = new_paper_figure('01 Kernel Comparison', paper);
-plot(xPlot, Gamma_true, '-', 'Color', paper.colors.true, 'LineWidth', paper.lineMain); hold on;
-plot(xPlot, Gamma_stls, ':', 'Color', paper.colors.stls, 'LineWidth', paper.lineModel);
-labels = {'Fixed-pivot kernel', 'STLS kernel'};
-if hasPost
-    plot(xPlot, Gamma_post, '--', 'Color', paper.colors.post, 'LineWidth', paper.lineModel);
-    labels{end+1} = 'Post-processed kernel';
-end
-format_paper_axes(gca, paper);
-xlabel(xLabel);
-ylabel('Breakage rate, \Gamma(x) (rate/s)');
-legend(labels, 'Location', 'best');
+plot_kernel_comparison(gca, xPlot, xLabel, Gamma_true, Gamma_stls, hasPost, Gamma_post, ...
+    paper, stlsMarkerIdx, postMarkerIdx);
 save_paper_figure(fig, figDir, pngDir, '01_kernel_comparison', doExport);
 
 if hasPost
-    fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, u_post, ...
-        '02 Number Density Distribution', xMin, paper);
+    fig = plot_density_overlay(xPlot, xLabel, tspan, overlaySnapIdx, u_true, u_stls, u_post, ...
+        '02 Number Density Distribution', paper, stlsMarkerIdx, postMarkerIdx);
 else
-    fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, [], ...
-        '02 Number Density Distribution', xMin, paper);
+    fig = plot_density_overlay(xPlot, xLabel, tspan, overlaySnapIdx, u_true, u_stls, [], ...
+        '02 Number Density Distribution', paper, stlsMarkerIdx, postMarkerIdx);
 end
 save_paper_figure(fig, figDir, pngDir, '02_number_density_distribution', doExport);
 
 if hasPost
-    fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, u_post, ...
-        '03 Number Density Distribution Subplots', xMin, paper);
+    fig = plot_density_subplots(xPlot, xLabel, tspan, subplotSnapIdx, u_true, u_stls, u_post, ...
+        '03 Number Density Distribution Subplots', paper);
 else
-    fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, u_true, u_stls, [], ...
-        '03 Number Density Distribution Subplots', xMin, paper);
+    fig = plot_density_subplots(xPlot, xLabel, tspan, subplotSnapIdx, u_true, u_stls, [], ...
+        '03 Number Density Distribution Subplots', paper);
 end
 save_paper_figure(fig, figDir, pngDir, '03_number_density_distribution_subplots', doExport);
 
@@ -160,7 +151,7 @@ else
     fprintf('Coefficient fields pows and Xi not found. Skipped figure 06.\n');
 end
 
-fprintf('Paper plots generated from "%s".\n', resultFile);
+fprintf('Diagnostic plots generated from "%s".\n', resultFile);
 if doExport
     fprintf('Saved .fig files to "%s".\n', figDir);
     fprintf('Saved .png files to "%s".\n', pngDir);
@@ -168,10 +159,10 @@ end
 end
 
 function paper = paper_style()
-paper.fontName = 'Arial';
+paper.fontName = 'Times New Roman';
 paper.fontSize = 7;
 paper.axesLineWidth = 0.7;
-paper.lineMain = 1.5;
+paper.lineMain = 1.3;
 paper.lineModel = 1.2;
 paper.lineThin = 1;
 paper.markerSize = 2.5;
@@ -220,8 +211,29 @@ ax.Layer = 'top';
 disable_axes_toolbar(ancestor(ax, 'figure'));
 end
 
+function plot_kernel_comparison(ax, xPlot, xLabel, Gamma_true, Gamma_stls, hasPost, Gamma_post, ...
+    paper, stlsMarkerIdx, postMarkerIdx)
+hold(ax, 'on');
+plot(ax, xPlot, Gamma_true, '-', ...
+    'Color', paper.colors.true, 'LineWidth', paper.lineMain, 'DisplayName', 'Reference kernel');
+plot(ax, xPlot, Gamma_stls, 'LineStyle', 'none', 'Color', paper.colors.stls, ...
+    'LineWidth', paper.lineModel, 'DisplayName', 'STLS kernel');
+apply_sparse_markers(ax, stlsMarkerIdx, 'STLS');
+
+if hasPost
+    plot(ax, xPlot, Gamma_post, 'LineStyle', 'none', 'Color', paper.colors.post, ...
+        'LineWidth', paper.lineModel, 'DisplayName', 'Post-processed kernel');
+    apply_sparse_markers(ax, postMarkerIdx, 'Post');
+end
+
+format_paper_axes(ax, paper);
+xlabel(ax, xLabel);
+ylabel(ax, 'Breakage rate, \it{\Gamma(x)} (rate/s)');
+legend(ax, 'Location', 'best', 'FontSize', paper.fontSize);
+end
+
 function fig = plot_density_overlay(xPlot, xLabel, tspan, snapIdx, uRef, uStls, uPost, figName, ...
-    xMin, paper)
+    paper, stlsMarkerIdx, postMarkerIdx)
 fig = new_paper_figure(figName, paper);
 ax = axes(fig);
 hold on;
@@ -230,19 +242,23 @@ for q = 1:numel(snapIdx)
     c = paper.colors.snapshots(mod(q - 1, size(paper.colors.snapshots, 1)) + 1, :);
     plot(xPlot, uRef(:, k), '-', ...
         'Color', c, 'LineWidth', paper.lineMain);
-    plot(xPlot, uStls(:, k), ':', ...
+    plot(xPlot, uStls(:, k), 'LineStyle', 'none', ...
         'Color', c, 'LineWidth', paper.lineModel);
+    apply_sparse_markers(ax, stlsMarkerIdx, 'STLS');
     if ~isempty(uPost)
-        plot(xPlot, uPost(:, k), '--', ...
+        plot(xPlot, uPost(:, k), 'LineStyle', 'none', ...
             'Color', c, 'LineWidth', paper.lineModel);
+        apply_sparse_markers(ax, postMarkerIdx, 'Post');
     end
 end
 styleHandles = gobjects(2 + ~isempty(uPost), 1);
 styleLabels = {'Data', 'STLS'};
 styleHandles(1) = plot(nan, nan, '-', 'Color', 'k', 'LineWidth', paper.lineMain);
-styleHandles(2) = plot(nan, nan, ':', 'Color', 'k', 'LineWidth', paper.lineModel);
+styleHandles(2) = plot(nan, nan, 'LineStyle', 'none', 'Color', 'k', 'LineWidth', paper.lineModel);
+apply_sparse_markers(ax, 1, 'STLS');
 if ~isempty(uPost)
-    styleHandles(3) = plot(nan, nan, '--', 'Color', 'k', 'LineWidth', paper.lineModel);
+    styleHandles(3) = plot(nan, nan, 'LineStyle', 'none', 'Color', 'k', 'LineWidth', paper.lineModel);
+    apply_sparse_markers(ax, 1, 'Post');
     styleLabels{3} = 'Post';
 end
 timeHandles = gobjects(numel(snapIdx), 1);
@@ -250,12 +266,12 @@ timeLabels = strings(numel(snapIdx), 1);
 for q = 1:numel(snapIdx)
     c = paper.colors.snapshots(mod(q - 1, size(paper.colors.snapshots, 1)) + 1, :);
     timeHandles(q) = plot(nan, nan, '-', 'Color', c, 'LineWidth', paper.lineMain);
-    timeLabels(q) = sprintf('t = %.3g sec', tspan(snapIdx(q)));
+    timeLabels(q) = sprintf('t = %.3g s', tspan(snapIdx(q)));
 end
 format_paper_axes(ax, paper);
 grid(ax, 'off');
 xlabel(xLabel);
-ylabel('Number of Particles');
+ylabel('Number Density, \it{n(x,t)}');
 legend([styleHandles; timeHandles], [styleLabels(:); cellstr(timeLabels)], ...
     'Location', 'best', 'FontSize', paper.fontSize);
 xlim([min(xPlot), xPlot(end)]);
@@ -264,7 +280,7 @@ ylim([0, yTop * 1.1]);
 end
 
 function fig = plot_density_subplots(xPlot, xLabel, tspan, snapIdx, uRef, uStls, uPost, figName, ...
-    xMin, paper)
+    paper)
 fig = new_paper_figure(figName, paper);
 tl = tiledlayout(2, 3, 'Padding', 'compact', 'TileSpacing', 'compact');
 panelLetters = 'abcdefghijklmnopqrstuvwxyz';
@@ -278,16 +294,17 @@ for q = 1:numel(snapIdx)
         'Color', paper.colors.true, 'LineWidth', paper.lineMain); hold on;
     plot(xPlot, uStls(:, k), ':', ...
         'Color', paper.colors.stls, 'LineWidth', paper.lineModel);
-    legendNames = {'Data', 'STLS'};
     if ~isempty(uPost)
         plot(xPlot, uPost(:, k), '--', ...
             'Color', paper.colors.post, 'LineWidth', paper.lineModel);
-        legendNames{end+1} = 'Post';
+        legendNames = {'Data', 'STLS', 'Post'};
+    else
+        legendNames = {'Data', 'STLS'};
     end
     format_paper_axes(ax, paper);
     grid(ax, 'off');
     xlabel(xLabel);
-    ylabel('Number of Particles');
+    ylabel('Number Density, \it{n(x,t)}');
     title(sprintf('(%c) t = %.3g sec', panelLetters(q), tspan(k)), ...
         'FontWeight', 'bold', 'Color', 'k');
     if q == 1
@@ -297,6 +314,59 @@ for q = 1:numel(snapIdx)
     ylim(yLimits);
 end
 disable_axes_toolbar(fig);
+end
+
+function snapIdx = select_time_snapshots(nTimes, nSnapshots)
+if nTimes <= 0
+    snapIdx = [];
+    return;
+end
+snapIdx = unique(round(linspace(1, nTimes, min(nSnapshots, nTimes))), 'stable');
+snapIdx(1) = 1;
+end
+
+function markerIdx = selected_marker_indices(nPoints)
+if nPoints <= 0
+    markerIdx = [];
+    return;
+end
+nMarkers = min(18, nPoints);
+markerIdx = unique(round(linspace(1, nPoints, nMarkers)), 'stable');
+end
+
+function markerIdx = offset_marker_indices(baseMarkerIdx, nPoints)
+if isempty(baseMarkerIdx) || nPoints <= 0
+    markerIdx = [];
+    return;
+end
+if isscalar(baseMarkerIdx)
+    markerIdx = min(baseMarkerIdx + 1, nPoints);
+    return;
+end
+spacing = max(1, round(median(diff(baseMarkerIdx)) / 2));
+markerIdx = min(baseMarkerIdx + spacing, nPoints);
+markerIdx = unique(markerIdx, 'stable');
+end
+
+function apply_sparse_markers(ax, markerIdx, seriesType)
+if isempty(markerIdx)
+    return;
+end
+try
+    h = ax.Children(1);
+    h.MarkerIndices = markerIdx;
+    h.MarkerSize = paper_style().markerSize;
+    h.MarkerFaceColor = 'none';
+    h.MarkerEdgeColor = h.Color;
+    switch lower(seriesType)
+        case 'stls'
+            h.Marker = 'o';
+        case 'post'
+            h.Marker = 's';
+            h.MarkerSize = paper_style().markerSize + 1.0;
+    end
+catch
+end
 end
 
 function M = optional_matrix(A, cols)
@@ -325,13 +395,13 @@ function [xPlot, xLabel, xMin] = scaled_x_axis(x, caseName)
 xmax = max(abs(x));
 if xmax < 1e-2
     xPlot = 1e6 * x;
-    xLabel = 'Particle size, x (\mum)';
+    xLabel = 'Particle size, \it{x} (\mum)';
 elseif strcmpi(caseName, {'powerlaw','powerlaw2'})
     xPlot = x;
-    xLabel = 'Particle size, x (mm)';
+    xLabel = 'Particle size, \it{x} (mm)';
 else
     xPlot = x;
-    xLabel = 'Particle size, x (mm)';
+    xLabel = 'Particle size, \it{x} (mm)';
 end
 xMin = max(xPlot(2), eps);
 end

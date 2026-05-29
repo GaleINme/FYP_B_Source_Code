@@ -1,4 +1,4 @@
-% Generate fixed-pivot pure-breakage data for the final FYP workflow.
+% Generate fixed-pivot pure-breakage data for the default workflow.
 
 clear; clc; close all
 totalTimer = tic;

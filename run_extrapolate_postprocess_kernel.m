@@ -2,7 +2,7 @@
 %
 % Edit the user settings below to choose the result file and extrapolation
 % extent. For the CNC/Siva-Ho 2022 kernel, the true kernel is evaluated from
-% the saved paper parameters, so the comparison can extend beyond the
+% the saved kernel parameters, so the comparison can extend beyond the
 % original pivot grid.
 
 clear; clc; close all
@@ -17,7 +17,7 @@ resultFile = fullfile(cfg.dirs.results, 'stls_pbe_breakage_results.mat');
 % Choose extrapolation extent using either a factor or an explicit x max.
 % If extrapolateToX is empty, the script uses extrapolateFactor * max(x).
 extrapolateFactor = 2.0;
-extrapolateToX = [5000e-6];          % e.g. 5000e-6 for 5000 um
+extrapolateToX = 5000e-6;          % e.g. 5000e-6 for 5000 um
 
 nPlot = 4000;
 plotScale = 'linear';          % 'linear' or 'log'

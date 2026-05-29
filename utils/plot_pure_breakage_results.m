@@ -1,7 +1,7 @@
 function plot_pure_breakage_results(resultFile, figureDir, doExport)
-%PLOT_PURE_BREAKAGE_RESULTS Compatibility wrapper for paper-style plotting.
+%PLOT_PURE_BREAKAGE_RESULTS Compatibility wrapper for diagnostic plotting.
 %
-% New workflows should call plot_pure_breakage_results_paper directly.
+% New workflows can call plot_pure_breakage_results_paper directly.
 
 if nargin < 1 || isempty(resultFile)
     resultFile = fullfile('results', 'stls_pbe_breakage_results.mat');
