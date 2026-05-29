@@ -60,13 +60,15 @@ run_plot_results
 
 `main.m` runs the default single-case workflow:
 
-1. Generate or load fixed-pivot PBE data.
-2. Build the pure-breakage candidate library.
-3. Identify the sparse STLS breakage-rate kernel.
-4. Print the active candidate functions and physical STLS coefficients.
-5. Fit a compact post-processed kernel.
-6. Re-simulate the PBE using the post-processed kernel.
-7. Optionally export diagnostic figures.
+1. Validate `setting.m` and report all configuration problems found.
+2. Generate or load fixed-pivot PBE data.
+3. Build the pure-breakage candidate library.
+4. Identify sparse STLS breakage-rate kernels for each configured
+   normalization mode.
+5. Print the active candidate functions and physical STLS coefficients.
+6. Fit compact post-processed kernels.
+7. Re-simulate the PBE using post-processed kernels.
+8. Optionally export diagnostic figures and a normalization comparison file.
 
 ## Configuration
 
@@ -85,11 +87,25 @@ cfg.data.opts.initialNumberDensity = 16000;
 cfg.library.pows = (-10:0.1:10).';
 cfg.library.operatorMode = 'analytic';
 cfg.stls.lambda = 0.5;
+cfg.stls.normalizationModes = {'normalized', 'none'};
 
+cfg.validation.maxStlsKernelRelError = Inf;
 cfg.postprocess.enabled = true;
 cfg.postprocess.resimulatePBE = true;
 cfg.plot.enabled = true;
 ```
+
+`cfg.stls.normalizationModes` controls which STLS variants run:
+
+```matlab
+cfg.stls.normalizationModes = {'normalized'};       % Column-normalized STLS only
+cfg.stls.normalizationModes = {'none'};             % Non-normalized STLS only
+cfg.stls.normalizationModes = {'normalized','none'};% Run both and compare
+```
+
+Set validation thresholds to finite values when you want the workflow to fail
+on poor results. For example, `cfg.validation.maxStlsTrajectoryRelError = 0.05`
+stops the workflow when the maximum trajectory error is above 5%.
 
 Available kernel modes:
 
@@ -154,6 +170,9 @@ Cases/
 | `run_all_cases.m` | Run all built-in benchmark cases and write a summary table |
 | `run_extrapolate_postprocess_kernel.m` | Optional diagnostic for post-processed kernel extrapolation |
 
+All scripts read user-editable values from `setting.m`. The scripts themselves
+are intentionally thin wrappers around `utils/run_pure_breakage_workflow.m`.
+
 ## Important Outputs
 
 Default single-case outputs:
@@ -162,9 +181,13 @@ Default single-case outputs:
 data files/pure_breakage_data.mat
 data files/pure_breakage_library.mat
 results/stls_pbe_breakage_results.mat
+results/stls_pbe_breakage_results_no_normalization.mat
+results/stls_norm_comparison.mat
 results/kernel_postprocess_results.mat
-plot fig/<case>/
-plot png/<case>/
+results/kernel_postprocess_results_no_normalization.mat
+figures/<normalization_mode>/
+plot fig/<case>_<normalization_mode>/
+plot png/<case>_<normalization_mode>/
 ```
 
 All-case outputs:
@@ -201,7 +224,9 @@ validRows
 
 `SELECT_PURE_BREAKAGE.m` normalizes candidate-library columns before running
 STLS, then converts the selected coefficients back to the physical, non-scaled
-`Xi` values saved in the result file.
+`Xi` values saved in the result file when `normalizationMode='normalized'`.
+When `normalizationMode='none'`, STLS runs directly on the unscaled library and
+saves a separate result file.
 
 `print_identified_kernel.m` prints the active candidate powers and their
 non-scaled `Xi` coefficients. The print threshold is controlled by:
@@ -215,6 +240,9 @@ For debugging the effect of column normalization, run:
 ```matlab
 COMPARE_PURE_BREAKAGE_NORM
 ```
+
+The main workflow now also saves `results/stls_norm_comparison.mat` whenever
+both normalized and non-normalized modes are configured.
 
 ## Post-Processing
 
@@ -257,6 +285,9 @@ If a script reports a missing library file, run:
 ```matlab
 main
 ```
+
+If settings validation fails, MATLAB prints every detected problem under
+`Configuration errors`. Fix those entries in `setting.m` and run again.
 
 If data keep regenerating on every run, change:
 

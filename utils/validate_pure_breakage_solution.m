@@ -1,5 +1,9 @@
-function validation = validate_pure_breakage_solution(lib, Gamma_stls)
+function validation = validate_pure_breakage_solution(lib, Gamma_stls, opts)
 % Re-simulate the fixed-pivot PBE with the identified breakage kernel.
+
+if nargin < 3 || isempty(opts)
+    opts = struct();
+end
 
 x = lib.x;
 B = lib.B;
@@ -15,8 +19,10 @@ Nt = numel(tspan);
 G = spdiags(Gamma_stls, 0, N, N);
 A_stls = B * G - G;
 
-opts = odeset('RelTol', 1e-10, 'AbsTol', 1e-12, 'NonNegative', 1:N);
-[t_stls, N_stls] = ode15s(@(~, Nstate) A_stls * Nstate, tspan, N0, opts);
+odeRelTol = get_option(opts, 'odeRelTol', get_option(opts, 'RelTol', 1e-10));
+odeAbsTol = get_option(opts, 'odeAbsTol', get_option(opts, 'AbsTol', 1e-12));
+odeOpts = odeset('RelTol', odeRelTol, 'AbsTol', odeAbsTol, 'NonNegative', 1:N);
+[t_stls, N_stls] = ode15s(@(~, Nstate) A_stls * Nstate, tspan, N0, odeOpts);
 N_stls = N_stls.';
 
 mass_true = x.' * N_num;
@@ -39,4 +45,12 @@ validation.mass_true = mass_true;
 validation.mass_stls = mass_stls;
 validation.relErr_traj_stls = relErr_traj_stls;
 validation.relErr_gamma_stls = relErr_gamma_stls;
+end
+
+function value = get_option(opts, name, defaultValue)
+if isfield(opts, name) && ~isempty(opts.(name))
+    value = opts.(name);
+else
+    value = defaultValue;
+end
 end

@@ -12,7 +12,8 @@ if ~isfile(cfg.files.data)
 else
     S = load(cfg.files.data, 'kernelMode', 'gridMode', 'daughterMode', ...
         'initialMode', 'initialNumberDensity', 'initialPosition', ...
-        'initialWidth', 'x', 'tspan', 'tEnd');
+        'initialWidth', 'x', 'tspan', 'tEnd', 's', 'RelTol', 'AbsTol', ...
+        'kernelParams');
 
     reasons = compare_string_setting(reasons, S, 'kernelMode', cfg.data.kernelMode);
     reasons = compare_string_setting(reasons, S, 'gridMode', cfg.data.gridMode);
@@ -21,6 +22,10 @@ else
     reasons = compare_numeric_setting(reasons, S, 'initialNumberDensity', cfg.data.opts.initialNumberDensity);
     reasons = compare_numeric_setting(reasons, S, 'initialPosition', cfg.data.opts.initialPosition);
     reasons = compare_numeric_setting(reasons, S, 'initialWidth', cfg.data.opts.initialWidth);
+    reasons = compare_numeric_setting(reasons, S, 's', cfg.data.opts.s);
+    reasons = compare_numeric_setting(reasons, S, 'RelTol', cfg.data.opts.RelTol);
+    reasons = compare_numeric_setting(reasons, S, 'AbsTol', cfg.data.opts.AbsTol);
+    reasons = compare_kernel_params(reasons, S, cfg);
 
     if isfield(S, 'x') && numel(S.x) ~= cfg.data.opts.N
         reasons{end+1} = sprintf('N changed from %d to %d', numel(S.x), cfg.data.opts.N);
@@ -84,6 +89,49 @@ actual = S.(fieldName);
 if ~isequaln(size(actual), size(expected)) || any(abs(actual(:) - expected(:)) > 1e-12)
     reasons{end+1} = sprintf('%s changed from %.12g to %.12g', ...
         fieldName, actual, expected);
+end
+end
+
+function reasons = compare_kernel_params(reasons, S, cfg)
+if ~isfield(S, 'kernelParams')
+    reasons{end+1} = 'saved data is missing kernelParams';
+    return;
+end
+
+if isfield(cfg.data.opts, 'paperCase') && ~isempty(cfg.data.opts.paperCase) ...
+        && isfield(S.kernelParams, 'paperCase')
+    actual = char(S.kernelParams.paperCase);
+    expected = char(cfg.data.opts.paperCase);
+    if ~strcmpi(actual, expected)
+        reasons{end+1} = sprintf('paperCase changed from "%s" to "%s"', actual, expected);
+    end
+end
+
+if ~isfield(cfg.data.opts, 'kernelParams') || isempty(cfg.data.opts.kernelParams)
+    return;
+end
+
+override = cfg.data.opts.kernelParams;
+fields = fieldnames(override);
+for i = 1:numel(fields)
+    fieldName = fields{i};
+    if ~isfield(S.kernelParams, fieldName)
+        reasons{end+1} = sprintf('saved kernelParams is missing %s', fieldName);
+        continue;
+    end
+
+    expected = override.(fieldName);
+    actual = S.kernelParams.(fieldName);
+    if isnumeric(expected)
+        if ~isnumeric(actual) || ~isequaln(size(actual), size(expected)) ...
+                || any(abs(actual(:) - expected(:)) > 1e-12)
+            reasons{end+1} = sprintf('kernelParams.%s changed', fieldName);
+        end
+    else
+        if ~strcmpi(char(string(actual)), char(string(expected)))
+            reasons{end+1} = sprintf('kernelParams.%s changed', fieldName);
+        end
+    end
 end
 end
 

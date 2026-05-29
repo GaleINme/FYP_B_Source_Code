@@ -36,6 +36,9 @@ fprintf('Print threshold = %.3e\n', thr);
 if isfield(S, 'lambda')
     fprintf('STLS lambda    = %.3e\n', S.lambda);
 end
+if isfield(S, 'normalizationMode')
+    fprintf('STLS normalization = %s\n', S.normalizationMode);
+end
 if isfield(S, 'nActive')
     fprintf('STLS active terms      = %d\n', S.nActive);
 else

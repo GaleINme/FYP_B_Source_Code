@@ -1,8 +1,11 @@
-function postValidation = validate_postprocessed_kernel(lib, post, resultFile)
+function postValidation = validate_postprocessed_kernel(lib, post, resultFile, opts)
 %VALIDATE_POSTPROCESSED_KERNEL Re-simulate the PBE with fitted Gamma(x).
 
 if nargin < 3 || isempty(resultFile)
     resultFile = fullfile('results', 'stls_pbe_breakage_results.mat');
+end
+if nargin < 4 || isempty(opts)
+    opts = struct();
 end
 
 Gamma_post = evaluate_postprocessed_kernel(post, lib.x);
@@ -12,7 +15,7 @@ if firstValid > 2
     Gamma_post(2:firstValid-1) = 0;
 end
 
-raw = validate_pure_breakage_solution(lib, Gamma_post);
+raw = validate_pure_breakage_solution(lib, Gamma_post, opts);
 
 postValidation = struct();
 postValidation.Gamma_post = Gamma_post;

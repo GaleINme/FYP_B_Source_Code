@@ -14,7 +14,9 @@ function comparison = COMPARE_PURE_BREAKAGE_NORM(Ut, R_bkg, rhs_des_bkg, lib, la
 %   Xi = sparsifyDynamics2015(R_keep, Ut, lambda, 1)
 
 if nargin < 1 || isempty(Ut)
-    libraryFile = fullfile('data files', 'pure_breakage_library.mat');
+    cfg = setting();
+    cfg = setup_pure_breakage_workflow(cfg, true);
+    libraryFile = cfg.files.library;
     if ~isfile(libraryFile)
         error('Library file "%s" not found. Run main.m through the library-build step first.', libraryFile);
     end
@@ -26,7 +28,9 @@ if nargin < 1 || isempty(Ut)
     lib = S.lib;
 
     if nargin < 5 || isempty(lambda_STLS)
-        if isfield(S, 'lambda_STLS')
+        if isfield(cfg, 'stls') && isfield(cfg.stls, 'lambda')
+            lambda_STLS = cfg.stls.lambda;
+        elseif isfield(S, 'lambda_STLS')
             lambda_STLS = S.lambda_STLS;
         else
             lambda_STLS = 0;
@@ -38,7 +42,11 @@ if ~exist('lambda_STLS', 'var') || isempty(lambda_STLS)
     lambda_STLS = 1e-6;
 end
 if nargin < 6 || isempty(resultFile)
-    resultFile = fullfile('results', 'stls_norm_comparison.mat');
+    if exist('cfg', 'var') && isfield(cfg, 'files') && isfield(cfg.files, 'normComparison')
+        resultFile = cfg.files.normComparison;
+    else
+        resultFile = fullfile('results', 'stls_norm_comparison.mat');
+    end
 end
 if nargin < 7 || isempty(doValidation)
     doValidation = true;

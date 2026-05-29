@@ -7,7 +7,7 @@ function generate_pure_breakage_data(kernelMode, gridMode, daughterMode, opts)
 %   daughterMode : 'equalbinary' or 'uniform'
 %   opts         : optional struct with N, Nt, tEnd, xmax, s,
 %                  initialNumberDensity, initialPosition, initialWidth,
-%                  saveFileName, makePlots
+%                  saveFileName, makePlots, RelTol, AbsTol
 
 if nargin < 1 || isempty(kernelMode)
     kernelMode = 'lit1';
@@ -35,6 +35,22 @@ initialNumberDensity = get_option(opts, 'initialNumberDensity', 1 / (sqrt(2*pi) 
 
 RelTol = get_option(opts, 'RelTol', 1e-10);
 AbsTol = get_option(opts, 'AbsTol', 1e-12);
+
+if N < 3 || abs(N - round(N)) > 0
+    error('N must be an integer of at least 3.');
+end
+if Nt < 2 || abs(Nt - round(Nt)) > 0
+    error('Nt must be an integer of at least 2.');
+end
+if xmax <= 0
+    error('xmax must be positive.');
+end
+if s <= 1
+    error('s must be larger than 1.');
+end
+if RelTol <= 0 || AbsTol <= 0
+    error('RelTol and AbsTol must be positive.');
+end
 
 switch lower(char(gridMode))
     case 'uniform'
@@ -109,7 +125,8 @@ save(saveFileName, ...
     'B', 'A_true', 'Gamma_true', 'N_num', 'N_dot', ...
     'nbar_num', 'mass_true', 'kernelMode', 'gridMode', ...
     'daughterMode', 'initialMode', 'initialNumberDensity', ...
-    'initialPosition', 'initialWidth', 'kernelParams', '-v7.3');
+    'initialPosition', 'initialWidth', 's', 'RelTol', 'AbsTol', ...
+    'kernelParams', '-v7.3');
 
 fprintf('Saved data to "%s"\n', saveFileName);
 
@@ -211,7 +228,7 @@ switch lower(char(kernelMode))
         [Gamma, params] = make_cnc2022_kernel(x, opts);
 
     otherwise
-        error('Unknown kernelMode. Use "powerlaw", "lit1", or "cnc2022".');
+        error('Unknown kernelMode. Use "powerlaw", "powerlaw2", "lit1", or "siva2022".');
 end
 
 Gamma = Gamma(:);

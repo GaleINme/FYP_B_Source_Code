@@ -112,7 +112,7 @@ fprintf('============================================================\n\n');
 if isempty(resultDir)
     resultDir = pwd;
 end
-postFile = fullfile(resultDir, 'kernel_postprocess_results.mat');
+postFile = fullfile(resultDir, postprocess_file_name(S));
 save(postFile, 'post', '-v7.3');
 
 if doExport && ~isfolder(figureDir)
@@ -147,6 +147,16 @@ if doExport
         exportgraphics(fig, outFile, 'Resolution', 300);
     catch
         saveas(fig, outFile);
+    end
+end
+end
+
+function fileName = postprocess_file_name(S)
+fileName = 'kernel_postprocess_results.mat';
+if isfield(S, 'normalizationMode') && ~isempty(S.normalizationMode)
+    mode = normalize_stls_mode(S.normalizationMode);
+    if strcmp(mode, 'none')
+        fileName = 'kernel_postprocess_results_no_normalization.mat';
     end
 end
 end

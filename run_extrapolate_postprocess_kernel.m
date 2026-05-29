@@ -1,7 +1,7 @@
 % Extrapolate the post-processed rate kernel and compare with the true kernel.
 %
-% Edit the user settings below to choose the result file and extrapolation
-% extent. For the CNC/Siva-Ho 2022 kernel, the true kernel is evaluated from
+% Edit cfg.extrapolate in setting.m to choose the result file and
+% extrapolation extent. For the CNC/Siva-Ho 2022 kernel, the true kernel is evaluated from
 % the saved kernel parameters, so the comparison can extend beyond the
 % original pivot grid.
 
@@ -10,19 +10,18 @@ clear; clc; close all
 cfg = setting();
 cd(cfg.rootDir);
 addpath(cfg.dirs.utils);
+cfg = setup_pure_breakage_workflow(cfg, true);
+if cfg.workflow.validateConfig
+    validate_pure_breakage_config(cfg, true);
+end
 
-%% User settings
-resultFile = fullfile(cfg.dirs.results, 'stls_pbe_breakage_results.mat');
-
-% Choose extrapolation extent using either a factor or an explicit x max.
-% If extrapolateToX is empty, the script uses extrapolateFactor * max(x).
-extrapolateFactor = 2.0;
-extrapolateToX = 5000e-6;          % e.g. 5000e-6 for 5000 um
-
-nPlot = 4000;
-plotScale = 'linear';          % 'linear' or 'log'
-doExport = true;
-outFile = fullfile(cfg.dirs.figures, '09_postprocess_extrapolation.png');
+resultFile = stls_result_file(cfg, cfg.extrapolate.resultMode);
+extrapolateFactor = cfg.extrapolate.extrapolateFactor;
+extrapolateToX = cfg.extrapolate.extrapolateToX;
+nPlot = cfg.extrapolate.nPlot;
+plotScale = cfg.extrapolate.plotScale;
+doExport = cfg.extrapolate.export;
+outFile = cfg.extrapolate.outputFile;
 
 %% Load result and post-processed model
 if ~isfile(resultFile)
@@ -121,12 +120,20 @@ if isfield(S, 'postKernel')
 end
 
 [resultDir, ~, ~] = fileparts(resultFile);
-postFile = fullfile(resultDir, 'kernel_postprocess_results.mat');
-if isfile(postFile)
-    P = load(postFile, 'post');
-    if isfield(P, 'post')
-        post = P.post;
-        return;
+postFiles = {'kernel_postprocess_results.mat'};
+if isfield(S, 'normalizationMode') && strcmp(normalize_stls_mode(S.normalizationMode), 'none')
+    postFiles = {'kernel_postprocess_results_no_normalization.mat', ...
+        'kernel_postprocess_results.mat'};
+end
+
+for i = 1:numel(postFiles)
+    postFile = fullfile(resultDir, postFiles{i});
+    if isfile(postFile)
+        P = load(postFile, 'post');
+        if isfield(P, 'post')
+            post = P.post;
+            return;
+        end
     end
 end
 
@@ -204,7 +211,12 @@ end
 switch mode
     case 'powerlaw'
         xref = get_field(params, 'xref', max(S.x(:)));
-        Gamma = 12 .* max(x ./ xref, 0) .^ 2;
+        Gamma = 12 .* sqrt(max(x ./ xref, 0));
+        Gamma(x <= 0) = 0;
+
+    case 'powerlaw2'
+        xref = get_field(params, 'xref', max(S.x(:)));
+        Gamma = max(x ./ xref, 0) .^ 2;
         Gamma(x <= 0) = 0;
 
     case 'lit1'

@@ -26,6 +26,14 @@ if nargin < 5 || isempty(operatorMode)
     operatorMode = 'pbe';
 end
 
+pows = pows(:);
+if isempty(pows) || any(~isfinite(pows))
+    error('pows must be a non-empty finite numeric vector.');
+end
+if snapshotStride < 1 || abs(snapshotStride - round(snapshotStride)) > 0
+    error('snapshotStride must be a positive integer.');
+end
+
 operatorMode = lower(char(operatorMode));
 if strcmp(operatorMode, 'fixedpivot_counts')
     operatorMode = 'pbe';
@@ -107,6 +115,9 @@ Nt = numel(tspan);
 K = numel(pows);
 eqRows = validRows(:).';
 useIdx = 2:snapshotStride:Nt;
+if isempty(useIdx)
+    error('snapshotStride=%d leaves no usable snapshots for Nt=%d.', snapshotStride, Nt);
+end
 
 fprintf('Constructing pure-breakage library\n');
 fprintf('Data file      : %s\n', dataFile);

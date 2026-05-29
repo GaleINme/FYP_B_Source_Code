@@ -396,7 +396,8 @@ xmax = max(abs(x));
 if xmax < 1e-2
     xPlot = 1e6 * x;
     xLabel = 'Particle size, \it{x} (\mum)';
-elseif strcmpi(caseName, {'powerlaw','powerlaw2'})
+elseif any(strcmpi(caseName, {'powerlaw','powerlaw2','powerlaw_normalized', ...
+        'powerlaw_no_normalization','powerlaw2_normalized','powerlaw2_no_normalization'}))
     xPlot = x;
     xLabel = 'Particle size, \it{x} (mm)';
 else
@@ -502,6 +503,9 @@ end
 function caseName = derive_case_name(S, resultFile)
 if isfield(S, 'kernelMode') && ~isempty(S.kernelMode)
     caseName = char(string(S.kernelMode));
+    if isfield(S, 'normalizationMode') && ~isempty(S.normalizationMode)
+        caseName = [caseName, '_', stls_mode_suffix(S.normalizationMode)];
+    end
     return;
 end
 [resultDir, stem] = fileparts(resultFile);
